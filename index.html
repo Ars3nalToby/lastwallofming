@@ -32,7 +32,7 @@ b,.num{font-variant-numeric:tabular-nums;font-weight:600}
 </style>
 <style>
 /* 白天和雪地里字要看得清：四个角压一层淡淡的暗，中间的战场不动 */
-#scrim{inset:0;background:radial-gradient(ellipse 330px 230px at 0 0,rgba(14,9,6,.62),rgba(14,9,6,.40) 45%,transparent),radial-gradient(ellipse 340px 190px at 0 100%,rgba(14,9,6,.62),rgba(14,9,6,.36) 50%,transparent),radial-gradient(ellipse 380px 260px at 100% 100%,rgba(14,9,6,.64),rgba(14,9,6,.40) 48%,transparent),radial-gradient(ellipse 480px 105px at 50% 0,rgba(14,9,6,.52),rgba(14,9,6,.28) 55%,transparent)}
+#scrim{inset:0;background:radial-gradient(ellipse 330px 230px at 0 0,rgba(14,9,6,.45),rgba(14,9,6,.29) 45%,transparent),radial-gradient(ellipse 340px 190px at 0 100%,rgba(14,9,6,.45),rgba(14,9,6,.26) 50%,transparent),radial-gradient(ellipse 380px 260px at 100% 100%,rgba(14,9,6,.46),rgba(14,9,6,.29) 48%,transparent),radial-gradient(ellipse 480px 105px at 50% 0,rgba(14,9,6,.37),rgba(14,9,6,.20) 55%,transparent)}
 #feed .fd{text-shadow:0 0 3px #0c0805,0 0 7px #0c0805,0 1px 14px rgba(12,8,5,.9)}
 #wp .w{opacity:.95}
 </style>
@@ -454,7 +454,6 @@ vec3 skyCol(vec3 rd,sampler2D nt,float t,float disc){
       每种材质三张：颜色、法线、（遮蔽/粗糙度）
    ===================================================================== */
 const gl=renderer.getContext();
-const AB=new URLSearchParams(location.search).get('ab')||'';
 const GPUN=(()=>{try{const e=gl.getExtension('WEBGL_debug_renderer_info');return String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'')}catch(e){return''}})();
 const SOFTGPU=/swiftshader|basic render|llvmpipe|software/i.test(GPUN),IGPU=/intel|iris|uhd|radeon(\(tm\))? (graphics|\d{3}m)|vega \d|mali|adreno|powervr/i.test(GPUN)&&!/\barc\b.*\b[ab]\d{3}m?\b/i.test(GPUN);
 /* 各向异性过滤按用途给：颜色图最要紧；法线、粗糙度少一半看不出来；噪声图本来就是糊的，不需要。
@@ -549,7 +548,7 @@ const LIGHTS=[];for(let i=0;i<3;i++){const l=new T.PointLight('#ffa045',0,15,2);
 /* =====================================================================
    4. 材质：所有静态物体共用同一套“天气”——积雪、受潮、流水痕、旧化
    ===================================================================== */
-const WEATHER_PARS='#define AB_C '+(AB.includes('c')?'true':'false')+'\n'+`varying vec3 vWP;varying vec3 vWN;uniform sampler2D tNoise,tSnowN;uniform float uSnowB,uDamp,uSea,uWar;\n#define uSnow (uSnowB*(1.-uSea))\n`;
+const WEATHER_PARS=`varying vec3 vWP;varying vec3 vWN;uniform sampler2D tNoise,tSnowN;uniform float uSnowB,uDamp,uSea,uWar;\n#define uSnow (uSnowB*(1.-uSea))\n`;
 function weather(m,o){
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{tNoise:{value:texNoise},tSnowN:{value:TEX.snow.nrm},uSnowB:{value:o.snow??1},uSea:SEA,uWar:WAR,uDamp:{value:o.damp??1},time:U.time,wind:U.wind},o.uniforms||{});
@@ -567,7 +566,8 @@ function weather(m,o){
         vec2 wall=vec2(vWP.x+vWP.z,vWP.y);
         float macro=texture2D(tNoise,wall*vec2(.021,.05)).r;
         diffuseColor.rgb*=.72+.62*macro;                                               // 大块深浅不一
-        float vert=1.-smoothstep(.25,.6,abs(wn.y));vec2 wx_=dFdx(wall),wy_=dFdy(wall);float str=0.;if(AB_C||vert*uDamp>.01)str=textureGrad(tNoise,wall*vec2(.35,.018),wx_*vec2(.35,.018),wy_*vec2(.35,.018)).g;   // 墙面流水痕，平地上不查
+        float str=texture2D(tNoise,wall*vec2(.35,.018)).g;                             // 墙面流水痕
+        float vert=1.-smoothstep(.25,.6,abs(wn.y));
         float wet=uDamp*vert*(smoothstep(.50,.66,str)*.6+smoothstep(1.6,0.,vWP.y)*.55*step(-.7,vWP.y));
         diffuseColor.rgb*=1.-wet*.52;roughnessFactor=mix(roughnessFactor,.42,wet*.7);`}
         ${o.lean?'':`if(uWar>.01){float nw=texture2D(tNoise,vWP.xy*.09+vWP.z*.05).r,hg=smoothstep(2.,9.5,vWP.y);float soot=smoothstep(1.02-uWar*.62,1.20-uWar*.62,nw+.42*hg*(.6+.4*na.r));diffuseColor.rgb*=1.-soot*min(.82,uWar*1.1);roughnessFactor=mix(roughnessFactor,.96,soot);
@@ -576,7 +576,7 @@ function weather(m,o){
         ${o.frag||''}
         ${o.lean?'':`        vec3 gn=normalize((vec4(nonPerturbedNormal,0.)*viewMatrix).xyz);float sn=smoothstep(.52,.80,mix(gn.y,wn.y,.35)+(nb.r-.5)*.75+(na.r-.5)*.5)*uSnow;
         ${o.snowMod||''}
-        float dn=nb.g*.35;if(AB_C||uSnow*vert>.01)dn+=textureGrad(tNoise,wall*vec2(.050,.083),wx_*vec2(.050,.083),wy_*vec2(.050,.083)).r*.65;float drift=uSnow*vert*step(.0,vWP.y)*(smoothstep(.10,.36,wn.y-gn.y)*smoothstep(.36,.58,dn)*.85+smoothstep(.60,.80,dn)*.16);             // 被风刮上墙的薄雪
+        float dn=texture2D(tNoise,wall*vec2(.050,.083)).r*.65+nb.g*.35;float drift=uSnow*vert*step(.0,vWP.y)*(smoothstep(.10,.36,wn.y-gn.y)*smoothstep(.36,.58,dn)*.85+smoothstep(.60,.80,dn)*.16);             // 被风刮上墙的薄雪
         sn=clamp(max(sn,drift),0.,1.);
         vec3 sc=vec3(.60,.60,.605)*(.86+.2*nb.r);
         diffuseColor.rgb=mix(diffuseColor.rgb,sc,sn);roughnessFactor=mix(roughnessFactor,.84,sn);
@@ -808,7 +808,7 @@ for(let i=0;i<46;i++){const x=sn(-210,210),z=sn(-200,-88);if(Math.abs(x)<44&&z>-
  // 鼓楼：两条大街在这里相交
  far.add('brick',batter(13,8,13,.8),{y:4,z:95});for(const s of[-1,1]){far.add('iron',box(3.6,4.2,.2),{y:2.1,z:95+s*7.3,c:'#0c0a08'});far.add('iron',cyl(1.8,1.8,.2,16),{y:4.2,z:95+s*7.3,rx:Math.PI/2,c:'#0c0a08'})}
  far.add('wood',box(8.4,3,8.4),{y:9.5,z:95,c:'#7a3527'});roof(far,0,11,95,8.4,8.4,1.2,1.7,.5);far.add('wood',box(6,2.2,6),{y:13,z:95,c:'#7a3527'});roof(far,0,14.1,95,6,6,2.6,1.6,.55)}
-{const M=near.build(scene,true);for(const k of['brick','iron']){const d=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});d.onBeforeCompile=s=>{s.uniforms.uWar=WAR;s.vertexShader='uniform float uWar;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+CRUMB.vert)};M[k].customDepthMaterial=d}if(!AB.includes('a'))for(const k in M)M[k].renderOrder=-1}{const M=far.build(scene,false);if(!AB.includes('a'))for(const k in M)M[k].renderOrder=1}
+{const M=near.build(scene,true);for(const k of['brick','iron']){const d=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});d.onBeforeCompile=s=>{s.uniforms.uWar=WAR;s.vertexShader='uniform float uWar;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+CRUMB.vert)};M[k].customDepthMaterial=d}}far.build(scene,false);
 
 /* ---------- 地面 ---------- */
 const axis=(a,b,f)=>{const o=[a];while(o[o.length-1]<b)o.push(o[o.length-1]+f(o[o.length-1]));return o};
@@ -3304,7 +3304,7 @@ const Q={mode:'auto',tier:null,scale:1,W:1,H:1,w:1,h:1};let G=null;
 const HF={type:T.HalfFloatType,depthBuffer:false,generateMipmaps:false};
 /* 11+11+10 位的 HDR：每个像素 4 字节，只有半精度的一半，核显最缺的就是内存带宽。开 TAA 的档位要用透明度当记号，仍用半精度 */
 const HP={type:T.UnsignedInt101111Type,format:T.RGBFormat};
-const hfRT=(w,h,o)=>new T.WebGLRenderTarget(Math.max(1,w|0),Math.max(1,h|0),Object.assign({},HF,Q.tier.taa||AB.includes('b')?{}:HP,o||{}));
+const hfRT=(w,h,o)=>new T.WebGLRenderTarget(Math.max(1,w|0),Math.max(1,h|0),Object.assign({},HF,Q.tier.taa?{}:HP,o||{}));
 function freeRT(){if(!G)return;for(const k in G){const v=G[k];(Array.isArray(v)?v:[v]).forEach(r=>{if(r&&r.isWebGLRenderTarget){if(r.depthTexture)r.depthTexture.dispose();r.dispose()}})}G=null}
 function makeRT(){freeRT();const t=Q.tier,w=Q.w,h=Q.h;G={};const o={depthBuffer:true,samples:t.msaa};
   G.scene=hfRT(w,h,o);if(t.taa){G.scene.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);G.hist=[hfRT(w,h),hfRT(w,h)];G.hi=0;G.reset=true}
