@@ -902,7 +902,7 @@ for(let i=0;i<46;i++){const x=sn(-210,210),z=sn(-200,-88);if(Math.abs(x)<44&&z>-
 const axis=(a,b,f)=>{const o=[a];while(o[o.length-1]<b)o.push(o[o.length-1]+f(o[o.length-1]));return o};
 {const xs=axis(-440,440,x=>Math.abs(x)<72?1.15:Math.min(26,1.15+(Math.abs(x)-72)*.14)),zs=axis(-440,300,z=>z>-34&&z<1?.55:z<-34?Math.min(26,.55+(-34-z)*.06):Math.min(24,.8+(z-1)*.16));
  const nx=xs.length,nz=zs.length,P=new Float32Array(nx*nz*3),I=[];
- for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=xs[i],z=zs[j],k=(j*nx+i)*3,R=Math.hypot(x*.85,z);const hill=sstep(215,430,R)*(18+52*fbm2(x*.008+3,z*.008+9))*(z<0?1:.75);P[k]=x;P[k+1]=groundY(x,z)+hill;P[k+2]=z}
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=xs[i],z=zs[j],k=(j*nx+i)*3,R=Math.hypot(x*.85,z);const hill=sstep(215,430,R)*(18+52*fbm2(x*.008+3,z*.008+9))*lerp(1,.75,sstep(-160,120,z));P[k]=x;P[k+1]=groundY(x,z)+hill;P[k+2]=z}
  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;I.push(a,a+nx,a+1,a+1,a+nx,a+nx+1)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const uv=new Float32Array(nx*nz*2);for(let i=0;i<nx*nz;i++){uv[i*2]=P[i*3]/4;uv[i*2+1]=P[i*3+2]/4}g.setAttribute('uv',new T.BufferAttribute(uv,2));
  const m=weather(new T.MeshStandardMaterial({map:TEX.snow.map,normalMap:TEX.snow.nrm,roughness:1}),{key:'ground',lean:1,snow:0,damp:0,uniforms:{tMud:{value:TEX.mud.map},tMudN:{value:TEX.mud.nrm},tMudO:{value:TEX.mud.orm}},
