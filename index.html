@@ -1595,14 +1595,19 @@ function sktTick(s){const A=s.A,k=A.kt||(A.kt={a:new Float32Array(12),v:new Floa
     if(s.ride){const fb=Math.abs(dz);mn=Math.max(mn,fb*(dz<0?.62:.90))}mn=Math.min(mn,1.5);want=Math.max(want,mn);
     if(cold){k.a[i]=want;k.v[i]=0;continue}for(let u=0;u<ns;u++){const L=k.a[(i+11)%12],Rr=k.a[(i+1)%12];k.v[i]+=((want-k.a[i])*62+((L+Rr)*.5-k.a[i])*46-k.v[i]*7.5)*h/ns*(dt/h);k.a[i]+=k.v[i]*h/ns*(dt/h);if(k.a[i]<mn){k.a[i]=mn;if(k.v[i]<0)k.v[i]*=.1}}if(k.a[i]>1.5){k.a[i]=1.5;k.v[i]=0}}
   return k.a}
+/* 只传用到的那几行骨骼，不再每帧把整张三百多人的表重传一遍 */
+function boneUp(n){const q=renderer.properties.get(boneTex);if(!q.__webglTexture||q.__version!==boneTex.version){boneTex.needsUpdate=true;return}if(!n)return;const g=gl;renderer.state.activeTexture(g.TEXTURE0);renderer.state.bindTexture(g.TEXTURE_2D,q.__webglTexture);g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.pixelStorei(g.UNPACK_ALIGNMENT,4);g.texSubImage2D(g.TEXTURE_2D,0,0,0,TW,Math.min(n,rows),g.RGBA,g.FLOAT,boneData)}
+/* 名单没变就不传 */
+function rowSet(q,Ls){const X=q.a.array;let n=0,d=false;for(const l of Ls)for(const v of l){if(n>=X.length)break;if(X[n]!==v){X[n]=v;d=true}n++}if(d){q.a.clearUpdateRanges();q.a.addUpdateRange(0,n);q.a.needsUpdate=true}return n}
 /* 隔帧算姿势的人：骨骼不重算，只把上一次的整块搬过来，身子按走过的距离平移；脚钉在地上，所以权重往下递减 */
+const REFLON=()=>!!(Q.tier&&Q.tier.refl);
 const HOLDW=BN.map(n=>n==='fL'||n==='fR'?0:n==='sL'||n==='sR'?.3:n==='tL'||n==='tR'?.7:1);
 function pushSoldiers(list){ // 把所有骨骼写进贴图
   camera.updateMatrixWorld();_frU.setFromProjectionMatrix(_fmU.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   for(const k in TYPES){const t=TYPES[k];(t.b0||(t.b0=[])).length=0;(t.b1||(t.b1=[])).length=0;(t.b2||(t.b2=[])).length=0;(t.b3||(t.b3=[])).length=0;(t.b4||(t.b4=[])).length=0}
   const cx=camera.position.x,cy=camera.position.y,cz=camera.position.z,LD=LODD[Q.name]||LODD.med,fz=camera.fov<50?1.8:1,sx=player.pos.x,sz=S.mode==='cav'?player.pos.z-9:-7;let ci=0,row=0;const M=wm;
   for(const s of list){if(s.hide)continue;if(row>=rows)break;const t=TYPES[s.type],pp=s.root.position;if(s!==player.model&&!s.mine&&!s.rag&&!s.fall&&(s.ride||t.bn)&&Math.hypot(pp.x-cx,pp.z-cz)<1.9&&cy<pp.y+4)continue; /* 贴到镜头上的骑手不画，免得挡住你 */
-    const d=Math.hypot(pp.x-cx,pp.y-cy,pp.z-cz)/fz;_spU.center.set(pp.x,pp.y+(t.bn||s.ride?1.4:.9),pp.z);_spU.radius=t.bn||s.ride?2.6:1.7;const see=_frU.intersectsSphere(_spU);s.unseen=!see;s.far=!see||d>(CROWD?14:16);s.vfar=d>44;if(!see&&(Math.abs(pp.x-sx)>46||Math.abs(pp.z-sz)>30))continue;
+    const d=Math.hypot(pp.x-cx,pp.y-cy,pp.z-cz)/fz;_spU.center.set(pp.x,pp.y+(t.bn||s.ride?1.4:.9),pp.z);_spU.radius=t.bn||s.ride?2.6:1.7;const see=_frU.intersectsSphere(_spU);s.unseen=!see;s.far=!see||d>(CROWD?10:IGPU?12:16);s.vfar=d>44;if(!see&&(Math.abs(pp.x-sx)>46||Math.abs(pp.z-sz)>30))continue;
     const r=row++,ro=r*TW*4;(!see?t.b3:t.n<2||d<LD[0]?t.b0:d<LD[1]?t.b1:d<34?t.b2:t.b4).push(r);let o=ro;if(s.skp){const B=s.bd;boneData.set(B,o);boneData[o+BN.length*12+3]=s.flash||0;const ax=pp.x-s.bx+(s.ov?s.ovx:0),ay=pp.y-s.by,az=pp.z-s.bz+(s.ov?s.ovz:0);s.ov=0;if(see&&!s.rag&&(ax||ay||az)&&ax*ax+ay*ay+az*az<.16)for(let i=0;i<HOLDW.length;i++){const k=HOLDW[i],q=o+i*12;boneData[q+3]+=ax*k;boneData[q+7]+=ay*k;boneData[q+11]+=az*k}}else{const NM=t.bn||BN,BD=t.bind||BIND;
     const J=BD._j||(BD._j=NM.map((n,i)=>n?{n,b:BD[n],k:n[0]==='w'?1:n==='tS'?2:i===2&&!t.bn?3:0,w:+n[1]||0}:null));let E=s._e;if(!E||s._b!==s.bones){s._b=s.bones;E=s._e=J.map(q=>q&&s.bones[q.n].matrixWorld.elements)}
     for(let i=0,N=BN.length;i<N;i++){const q=J[i];if(!q||s.only&&q.n!==s.only){for(let k=0;k<12;k++)boneData[o++]=0;continue}const e=E[i],b=q.b,k=q.k,v=k===0?1:k===1?(s.vis[q.w]||0):k===2?(s.vis[1]||s.vis[4]?1:0):s.noHead?0:1;
@@ -1614,10 +1619,10 @@ function pushSoldiers(list){ // 把所有骨骼写进贴图
     const p=s.root.position,onF=p.y>FLOOR-.3&&p.y<FLOOR+.6,onG=p.y<1.2;if((onF||onG)&&ci<160){const gy=onF?FLOOR+.012:groundY(p.x,p.z)+.02;const lie=!!s.rag;if(onF||Math.abs(outDist(p.x,p.z)-MOAT_D)>MOAT_W-.4){if(t.bn){const f=s.fall?1.5:1;M.makeRotationY(s.root.rotation.y);M.scale(_sc1.set(1.5*f,1,3));}else if(s.ride)continue;else M.makeScale(lie?1.5:.95,1,lie?2.1:.95);M.setPosition(p.x+(lie?0:0),gy,p.z);contact.setMatrixAt(ci++,M)}}}
   for(const q of PROPS){if(ci>=210)break;M.makeScale(q[2],1,q[3]);M.setPosition(q[0],FLOOR+.013,q[1]);contact.setMatrixAt(ci++,M)}
   // 远模的次序：远处看得见的、中景的、画面外但影子会落进来的、近身的。前三段投影子，全部进倒影
-  let tri=0;for(const k in TYPES){const t=TYPES[k],[A,B,C,E]=t.L,a=t.b0.length,b=t.b1.length,c=t.b2.length,e=t.b3.length;if(!B){t.b0.concat(t.b3).forEach((r,i)=>A.a.array[i]=r);A.main=a;A.shadow=A.refl=a+e;A.m.visible=a+e>0;A.a.needsUpdate=true;tri+=t.tr[0]*a+t.ts[0]*(a+e);continue}
-    if(a){A.a.array.set(t.b0);A.a.needsUpdate=true}if(b){B.a.array.set(t.b1);B.a.needsUpdate=true}const X=C.a.array;let n=0;for(const l of[t.b2,t.b4,t.b1,t.b3,t.b0])for(const r of l)if(n<X.length)X[n++]=r;C.a.needsUpdate=true;const Y=E.a.array,h=t.b4.length;let y=0;for(const l of[t.b4,t.b2,t.b1,t.b0,t.b3])for(const r of l)if(y<Y.length)Y[y++]=r;E.a.needsUpdate=true;E.main=h;E.shadow=y;E.m.visible=y>0;
+  let tri=0;for(const k in TYPES){const t=TYPES[k],[A,B,C,E]=t.L,a=t.b0.length,b=t.b1.length,c=t.b2.length,e=t.b3.length;if(!B){rowSet(A,[t.b0,t.b3]);A.main=a;A.shadow=A.refl=a+e;A.m.visible=a+e>0;tri+=t.tr[0]*a+t.ts[0]*(a+e);continue}
+    if(a)rowSet(A,[t.b0]);if(b)rowSet(B,[t.b1]);const n=c||REFLON()?rowSet(C,[t.b2,t.b4,t.b1,t.b3,t.b0]):0,h=t.b4.length,y=rowSet(E,[t.b4,t.b2,t.b1,t.b0,t.b3]);E.main=h;E.shadow=y;E.m.visible=y>0;
     A.main=a;A.shadow=A.refl=0;B.main=b;B.shadow=B.refl=0;C.main=c;C.shadow=0;C.refl=n;A.m.visible=a>0;B.m.visible=b>0;C.m.visible=n>0;tri+=t.tr[0]*a+t.tr[1]*b+t.tr[2]*c+t.tr[3]*(h+y)}
-  PUSH.rows=row;PUSH.tri=tri;contact.count=ci;contact.instanceMatrix.needsUpdate=true;boneTex.needsUpdate=true}
+  PUSH.rows=row;PUSH.tri=tri;contact.count=ci;{const b=contact.instanceMatrix;b.clearUpdateRanges();b.addUpdateRange(0,Math.max(1,ci)*16);b.needsUpdate=true}boneUp(row)}
 /* =====================================================================
    6b. 动作系统
        脚：在世界坐标里踩住不动，身体走远了才迈步，所以不会滑步
@@ -2139,7 +2144,7 @@ function stepPool(P,dt){const L=P.list,A=P.A.array,C=P.C.array,D=P.D.array;let n
     if(o.drop&&o.vy<0&&o.y<WATER_Y+.02){if(inMoat(o.x,o.z)&&Math.random()<.35)ring(o.x,o.z,.035);L.splice(i,1)}}
   if(P===PA)L.sort((a,b)=>b.cd-a.cd);const gk=P===PA?GUNV.k+=((GUNV.on?1:0)-GUNV.k)*Math.min(1,dt*7):0,gd=gk>.01?camera.getWorldDirection(_ta):null,cx=camera.position.x,cy=camera.position.y,cz=camera.position.z;
   for(const o of L){o.cd=(o.x-cx)**2+(o.y-cy)**2+(o.z-cz)**2;const k=o.t/o.T;let gm=1;if(gd&&!o.drop){const q=Math.sqrt(o.cd)||1,c=((o.x-cx)*gd.x+(o.y-cy)*gd.y+(o.z-cz)*gd.z)/q;const ax=clamp((c-.9)/.08,0,1);gm=o.own?(player.aim?.6:1)*(1-(player.aim?.8:.66)*ax*clamp((o.t-.12)/.3,0,1)):1-gk*(1-clamp((q-4)/34,.22,.9)*(1-.5*ax))}const a=gm*o.a0*(o.k>=2&&P===PB?1-k:(1-k)*(o.fi?Math.min(1,k/o.fi):1)),j=n*4;A[j]=o.x;A[j+1]=o.y;A[j+2]=o.z;A[j+3]=o.s;C[j]=o.r;C[j+1]=o.G;C[j+2]=o.b;C[j+3]=a;D[j]=o.vx;D[j+1]=o.vy;D[j+2]=o.vz;D[j+3]=o.k+((o.rot+o.t*.012)%.999);n++}
-  P.q.instanceCount=n;P.A.needsUpdate=P.C.needsUpdate=P.D.needsUpdate=true}
+  P.q.instanceCount=n;if(n)for(const b of[P.A,P.C,P.D]){b.clearUpdateRanges();b.addUpdateRange(0,n*4);b.needsUpdate=true}}
 
 /* ---------- 刀光：把刀刃最近几帧扫过的面连成一片 ---------- */
 const TRAIL=(()=>{const N=64,g=new T.BufferGeometry(),P=new Float32Array(N*2*3),A=new Float32Array(N*2*2),I=[];for(let i=0;i<N-1;i++){const a=i*2;I.push(a,a+1,a+2,a+2,a+1,a+3)}g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('aA',new T.BufferAttribute(A,2));g.setIndex(I);
@@ -2366,7 +2371,9 @@ function spawn(q){
   }
 }
 function makeLadder(){const g=new T.Group();if(!makeLadder.g){const b=new Batch();for(const s of[-.31,.31])b.add('wood',cyl(.042,.055,LAD_L,8),{x:s,y:LAD_L/2,c:'#8f7559',uv:'local'});for(let y=.35;y<LAD_L;y+=.44)b.add('wood',cyl(.024,.026,.74,6),{y:y+sn(-.02,.02),rz:Math.PI/2+sn(-.03,.03),c:'#a08767',uv:'local'});for(const s of[-.31,.31])b.add('iron',new T.TorusGeometry(.13,.02,5,10,Math.PI),{x:s,y:LAD_L-.02,z:.1,ry:Math.PI/2,c:'#4a443e'});for(let y=1;y<LAD_L;y+=2.2)for(const s of[-.31,.31])b.add('cloth',cyl(.062,.062,.12,8),{x:s,y,c:'#a8926a'});makeLadder.g=[b.geo('wood'),b.geo('iron'),b.geo('cloth')]}
-  ['wood','iron','cloth'].forEach((k,i)=>{const m=new T.Mesh(makeLadder.g[i],MAT[k]);m.castShadow=m.receiveShadow=true;g.add(m)});return g}
+  LADG.push(g);return g}
+/* 云梯再多也只画三次：每架梯子只是一个位置，木、铁、麻绳各合成一批 */
+let LADG=[];const LADM=[];function ladDraw(){if(!makeLadder.g)return;if(!LADM.length)['wood','iron','cloth'].forEach((k,i)=>{const m=new T.InstancedMesh(makeLadder.g[i],MAT[k],48);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.count=0;scene.add(m);LADM.push(m)});LADG=LADG.filter(g=>g.parent);let n=0;for(const g of LADG)if(g.visible&&n<48){for(const m of LADM)m.setMatrixAt(n,g.matrixWorld);n++}for(const m of LADM){m.count=n;m.visible=n>0;if(n){const b=m.instanceMatrix;b.clearUpdateRanges();b.addUpdateRange(0,n*16);b.needsUpdate=true}}}
 function assignLadder(u){
   const act=ladders.filter(l=>l.st!=='down'&&l.st!=='falling'&&l.kind!=='hook');
   if(!act.length){u.lad=null;u.st='mill';u.goal=new T.Vector3(clamp(u.s.root.position.x,-40,40),0,rnd(-9,-5));return}
@@ -2381,7 +2388,9 @@ function flash(p,size){if(GUNV.on&&Math.hypot(p.x-camera.position.x,p.z-camera.p
 function muzzle(p,d,k){flash(p,.8*k);for(let i=0;i<(GUNV.on?1:3);i++)glowp(p.x+d.x*.16*i*k,p.y+d.y*.16*i*k,p.z+d.z*.16*i*k,(.16-.035*i)*k,{k:0,T:.08,r:14,G:6,b:1.6});const n=Math.ceil(12*k*FXQ);for(let i=0;i<n;i++){const v=rnd(.5,5.5)*k;smoke(p.x,p.y,p.z,rnd(.16,.30)*k,{vx:d.x*v+rnd(-.35,.35)+.3,vy:d.y*v+rnd(-.15,.45),vz:d.z*v+rnd(-.35,.35),dr:3.2,g:rnd(.7,1.3)*k,T:rnd(1.8,4.2),a:.72,r:.70,G:.68,b:.65,fi:.01})}sparks(p.x,p.y,p.z,Math.ceil(7*k),1.8,d)}
 const ARW_G=(()=>{const b=new Batch();b.add('wood',cyl(.007,.007,.86,5),{c:'#a8906e',uv:'local'}).add('iron',new T.ConeGeometry(.013,.07,4),{y:.46,c:'#a8a298'});for(let k=0;k<3;k++)b.add('cloth',new T.PlaneGeometry(.05,.16),{y:-.35,ry:k*2.09,x:Math.cos(k*2.09)*.02,z:-Math.sin(k*2.09)*.02,c:'#8f8776'});const G=['wood','iron','cloth'].map(k=>b.geo(k));return G})(),BALL_G=new T.SphereGeometry(.13,12,8);
 const POT_M=(()=>{const B=new Batch(),W='#7d6146',q=(w,h,d,x,y,z)=>B.add('plaster',box(w,h,d),{x,y,z,c:W});B.add('plaster',lathe([[0,-.15],[.045,-.148],[.092,-.12],[.124,-.07],[.136,0],[.122,.07],[.086,.118],[.036,.146],[.02,.156],[0,.157]],18),{c:'#8a6953'});for(const s of[-1,1]){for(const t of[-1,1])q(.018,.316,.018,s*.137,0,t*.137);for(const y of[-.146,.146]){q(.306,.018,.018,0,y,s*.137);q(.018,.018,.306,s*.137,y,0)}}return B.geo('plaster')})();
-function mk(geos,mats,p){const g=new T.Group();geos.forEach((x,i)=>{const m=new T.Mesh(x,MAT[mats[i]]);m.castShadow=true;g.add(m)});g.position.copy(p);scene.add(g);return g}
+/* 一支箭合成一件画，不投影子（细得本来就看不见） */
+let AR1=null;function arrowMesh(){if(!AR1){const n=ARW_G.reduce((a,x)=>a+x.attributes.position.count,0),q=new T.BufferGeometry();for(const k of['position','normal','color']){const B=new Float32Array(n*3);let o=0;for(const x of ARW_G){B.set(x.attributes[k].array,o);o+=x.attributes[k].array.length}q.setAttribute(k,new T.BufferAttribute(B,3))}AR1=q}const m=new T.Mesh(AR1,STM.material);m.receiveShadow=true;return m}
+function mk(geos,mats,p){const g=new T.Group();if(geos===ARW_G)g.add(arrowMesh());else geos.forEach((x,i)=>{const m=new T.Mesh(x,MAT[mats[i]]);m.castShadow=true;g.add(m)});g.position.copy(p);scene.add(g);return g}
 function debris(p,n){for(let i=0;i<n;i++)emit(PA,{x:p.x,y:p.y+.2,z:p.z,s:rnd(.03,.10),g:0,r:.13,G:.11,b:.09,a:1,T:rnd(.8,1.5),vx:rnd(-4,4),vy:rnd(3,9),vz:rnd(-4,4),gr:15,dr:.3,k:3,fi:0})}
 function tracer(a,b){const d=b.clone().sub(a),L=d.length();d.normalize();for(let i=0;i<3;i++){const t=.1+i*.12;glowp(a.x+d.x*L*t,a.y+d.y*L*t,a.z+d.z*L*t,.02,{k:3,T:.06,vx:d.x*60,vy:d.y*60,vz:d.z*60,r:5,G:2.4,b:.8})}}
 function splash(p,k){ringBurst(p,k);drops(p.x,WATER_Y+.05,p.z,Math.ceil(60*k*FXQ),6.4*Math.sqrt(k));
@@ -4553,7 +4562,7 @@ function advance(dt,lite){const rdt=dt;ANIM_DT=dt;if(S.phase==='play'){if(TIME.s
   if(S.phase==='play'){camera.getWorldDirection(camDir);aimEnemy=player.weapon<2&&!S.mount&&!!rayHit(camera.position,camDir,120)}
   if(lite)return;
   // 隔帧算姿势的人，这一帧整个人都停在上一次的样子，不让脚跟着身子滑出去又弹回来
-  const FZ=s=>{s.skp=s.frz&&s.bd?1:0;s.root.matrixAutoUpdate=!s.frz;s.frz=0};for(const u of units)FZ(u.s);if(S.mode!=='cav'&&!YB)for(const n of npcList()){if(!n.upd)n.frz=1;n.upd=0;FZ(n)}updWorld();stuckTick();pushSoldiers(YB?[player.model].concat(units.map(u=>u.s),YB.hs):S.mode==='cav'?[player.model].concat(PH?[PH]:[],player.ft&&player.ft.h?[player.ft.h]:[],units.map(u=>u.s),units.filter(u=>u.mt&&(alive(u)||u.iz)).map(u=>u.mt),HORSES):ARMU?[ARMU.m]:CAMPU?CAMPU.L:[player.model].concat(units.map(u=>u.s),npcList()));trailTick(S.phase==='play'?player.model:null)}
+  const FZ=s=>{s.skp=s.frz&&s.bd?1:0;s.root.matrixAutoUpdate=!s.frz;s.frz=0};for(const u of units)FZ(u.s);if(S.mode!=='cav'&&!YB)for(const n of npcList()){if(!n.upd)n.frz=1;n.upd=0;FZ(n)}updWorld();ladDraw();stuckTick();pushSoldiers(YB?[player.model].concat(units.map(u=>u.s),YB.hs):S.mode==='cav'?[player.model].concat(PH?[PH]:[],player.ft&&player.ft.h?[player.ft.h]:[],units.map(u=>u.s),units.filter(u=>u.mt&&(alive(u)||u.iz)).map(u=>u.mt),HORSES):ARMU?[ARMU.m]:CAMPU?CAMPU.L:[player.model].concat(units.map(u=>u.s),npcList()));trailTick(S.phase==='play'?player.model:null)}
 /* 城墙、屋子这些不动的东西，位置没变就不重算矩阵 */
 function updWorld(){for(const o of scene.children){if(o.isMesh&&o.matrixAutoUpdate&&!o.children.length){const p=o.position,q=o.quaternion,k=o.scale,c=o._wc||(o._wc=[]);if(c[0]===p.x&&c[1]===p.y&&c[2]===p.z&&c[3]===q.x&&c[4]===q.y&&c[5]===q.z&&c[6]===q.w&&c[7]===k.x&&c[8]===k.y&&c[9]===k.z)continue;c[0]=p.x;c[1]=p.y;c[2]=p.z;c[3]=q.x;c[4]=q.y;c[5]=q.z;c[6]=q.w;c[7]=k.x;c[8]=k.y;c[9]=k.z}o.updateMatrixWorld()}}
 let perfT=0;
