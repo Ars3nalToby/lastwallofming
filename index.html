@@ -3499,7 +3499,7 @@ function autoQ(ms){if(document.hidden||ms>250||!FC.act)return;const T1=FC.ft;PF.
   if(med>lim&&performance.now()<(PF.hld||0))return;
   if(med>lim){PF.ok=0;if(CFG.ss>1){CFG.ss=1;store.set('ss','1');PF.cd=2;resize();return}
     if(cpuB&&(g?g<T1*.72:PF.cpu>med*.6))return;if(++PF.bad<2&&med<T1*2.04)return;const F=PF.fail||(PF.fail=[]);F[AQ]=(F[AQ]||0)+1;if(!PF.tr)PF.tr={a:AQ,m:med};step(AQ+(med>T1*2.04&&AQ<2?2:1));return}
-  PF.bad=0;if(med<T1*1.055&&hi<T1*1.38){PF.ok++;if(PF.ok===12)store.set('aq4',String(AQ));if(PF.ok>=10&&AQ>AQTOP&&(!g||g<T1*.42)&&((PF.fail||[])[AQ-1]||0)<2&&(S.phase!=='play'||S.reward||S.waveT<4)&&!paused)step(AQ-1)}else PF.ok=Math.max(0,PF.ok-1)}
+  PF.bad=0;if(med<T1*1.055&&hi<T1*1.38){PF.ok++;if(PF.ok===12)store.set('aq4',String(AQ));if(PF.ok>=10&&AQ>AQTOP&&(!g||g<T1*(AQ>2?.64:.42))&&((PF.fail||[])[AQ-1]||0)<2&&(S.phase!=='play'||S.reward||S.waveT<4)&&!paused)step(AQ-1)}else PF.ok=Math.max(0,PF.ok-1)}
 /* ---------- 城头库存：看得见、会变少、要走过去拿 ---------- */
 const WANS=[[-31.4,5.75],[-18.35,5.8],[-.4,5.75],[13.4,5.75],[25,5.7]].map(([x,z])=>({k:'wan',x,z,n:0,cap:8})),
  POWS=[[-16.75,5.75],[26.45,5.75]].map(([x,z])=>({k:'pow',x,z,n:0,cap:6})),
