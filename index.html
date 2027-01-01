@@ -4301,7 +4301,7 @@ function almFind(){ // [编号, 急不急, 标题, 说明, 进度, 点x, 点y, �
     if(LW.z==='g'&&Math.hypot(p.x-HX,p.z-9)<7)return['lg',0,'顶住洞口','先砍退敌兵，再垒土袋',LW.fill,HX,1.7,8.6,'洞口'];
     const far=LW.z==='top';if(far)return['lt',1,'城墙破了！敌兵正从洞口涌进城','快去城楼东边的马道口，下城堵洞',LW.fill,22.9,FLOOR+1.5,7.6,'马道口'];
     const on=LW.z==='ramp',q=on?p.z<7.9?[22.9,8.8]:[41.6,9.2]:[HX+1,10.8];return['lr',1,'城墙破了！敌兵正从洞口涌进城','顺马道下去，堵住洞口',LW.fill,q[0],on?rampY(q[0])+1.5:1.7,q[1],on?'下城':'洞口']}
-  if(S.gz===1&&LW.st>=2){const on=LW.z==='ramp',q=on?p.x>24?[23,9]:[22.9,6]:[41.6,9.2];return['lb',-1,'洞口堵死了，回城头','顺着马道走上去，上面还在打',1,q[0],on?rampY(q[0])+1.5:1.7,q[1],on?'上城':'马道']}
+  if(S.gz===1&&LW.st>=2){const on=LW.z==='ramp',q=on?p.x>24?[23,9]:[22.9,6]:p.z>9.9?[42,9.3]:[39.6,9];return['lb',-1,'洞口堵死了，回城头','顺着马道走上去，上面还在打',1,q[0],on?rampY(q[0])+1.5:1.7,q[1],on?'上城':'马道']}
   if(BR.st===2)return['br',1,'城墙塌了一段！','到缺口搬沙袋，把它堵上',BR.fill,BX,FLOOR+1.6,.6,'缺口'];
   if(S.gz===2){if(RO.st===2){let b=null,bd=1e9;for(const q of RO.L)if(q.st==='park'){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q}}if(b)return['rc',-1,'第二步：烧楯车','走到车旁边，按住 '+kn('KeyF')+' 不放，直到起火',RO.n/Math.max(1,RO.L.length),b.x,2.6,b.z,'烧这辆']}return['rb',-1,RO.n>=RO.L.length?'第三步：车全烧了，回城头':'第三步：回城头','走到绳子底下，按 '+kn('KeyF')+' 往上爬',1,ROX,2.2,-1.3,'绳子']}
   let c=null,D=1e9;for(const q of carts){if(q.st!=='dig')continue;const d=Math.abs(q.x-p.x)-(BR.st===1&&Math.abs(q.x-BX)<2.5?99:0);if(d<D){D=d;c=q}}
