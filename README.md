@@ -17,6 +17,7 @@ A static site with no build step and no server. `index.html` holds the game, `te
 - Three.js, MIT licence (`vendor/three-LICENSE.txt`)
 - Alegreya and Alegreya Sans, SIL Open Font License (`fonts/`); Noto Serif SC from Google Fonts
 - Surface scans from ambientCG and Poly Haven, CC0
+- Music written for this game and rendered from real instrument samples: VCSL and VSCO 2 Community Edition by Versilian Studios, CC0
 - Head and skin base from MakeHuman, CC0
 
 Game code and writing © 2027 JingLiang Lai. All rights reserved.
