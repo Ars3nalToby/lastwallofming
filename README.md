@@ -21,3 +21,11 @@ A static site with no build step and no server. `index.html` holds the game, `te
 - Head and skin base from MakeHuman, CC0
 
 Game code and writing © 2027 JingLiang Lai. All rights reserved.
+
+## Chinese type
+
+`fonts/cuntu-keben.woff2` is a subset made for this game from [Qiji-font](https://github.com/LingDong-/qiji-font) by Lingdong Huang, whose characters were extracted from late-Ming colour-printed books of the Ling and Min families of Huzhou. Characters those books lack were drawn from [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC), with punctuation and two rare characters from Noto Serif CJK, and roughened to match. All are under the SIL Open Font License 1.1; the subset is renamed because "QIJI" is a reserved font name.
+
+## Music
+
+Six title pieces (An Inch of Earth, Night Watch in Snow, People of Liaodong, The Guan-Ning Horse, A Letter Home, Lone City at Sunset) and two battle scores, composed for this game and rendered from CC0 instrument samples (VCSL, VSCO 2 CE).
